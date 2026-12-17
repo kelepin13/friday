@@ -16,7 +16,7 @@ COPY --from=mwader/static-ffmpeg:9.0.2-1 /ffmpeg /usr/local/bin/ffmpeg
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY migrations ./migrations
+COPY --chown=node:node migrations ./migrations
 COPY package.json ./
 USER node
 EXPOSE 8085
