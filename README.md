@@ -1,8 +1,10 @@
 # Friday
 
-A personal AI assistant you talk to on Telegram. Friday has a persona and name you can change from chat, and it remembers facts about you between conversations. It understands voice notes and answers them with its own voice. It sets reminders and sends them on time, keeps notes, tracks your job applications, reads your Gmail (read-only) and searches the web. Every morning it sends a briefing with the weather, your Google Calendar, unread email, today's reminders and job follow-ups. Anything that deletes or cancels waits for your "yes" before it runs.
+[![CI](https://github.com/kelepin13/friday/actions/workflows/ci.yml/badge.svg)](https://github.com/kelepin13/friday/actions/workflows/ci.yml) ![TypeScript](https://img.shields.io/badge/TypeScript-NestJS-3178c6) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-It runs on your own machine (an old laptop is enough) on free tiers: Gemini's free API quota for the model, Telegram for the chat, and Postgres in Docker for memory.
+A personal AI assistant you talk to on Telegram. Friday has a persona and name you can change from chat, and it remembers facts about you between conversations. It understands voice notes and answers them with its own voice. It sets reminders and sends them on time, keeps notes, tracks your job applications (and spots rejections and interview invites in your Gmail), adds events to your Google Calendar, converts time zones and searches the web. Every morning it sends a briefing with the weather, your calendar, unread email, job emails, today's reminders and follow-ups, and every Sunday a job-hunt report. Anything that deletes, cancels or creates an event waits for your "yes" before it runs.
+
+It runs on your own machine (an old laptop is enough) or a free Oracle Cloud VM, on free tiers: Gemini's free API quota for the model, Telegram for the chat, and Postgres in Docker for memory.
 
 ```mermaid
 flowchart LR
