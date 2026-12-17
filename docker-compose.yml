@@ -1,0 +1,39 @@
+# Friday + its own Postgres. Start with:  docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: friday
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: friday
+    volumes:
+      - friday-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U friday -d friday"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  friday:
+    build: .
+    env_file: .env
+    environment:
+      # Points at the db service above; overrides DATABASE_URL from .env.
+      DATABASE_URL: postgresql://friday:${POSTGRES_PASSWORD:-change-me}@db:5432/friday
+    ports:
+      # Google login callback. Bound to this machine only, never to the network.
+      - "127.0.0.1:${OAUTH_PORT:-8085}:${OAUTH_PORT:-8085}"
+    # Lets JOBHUNT_API_URL=http://host.docker.internal:3000/api reach a Job Hunt API on this machine (also on Linux).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  friday-db:

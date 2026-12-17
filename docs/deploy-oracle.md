@@ -1,0 +1,79 @@
+# Run Friday 24/7 on Oracle Cloud (free)
+
+Friday only makes **outgoing** connections (Telegram long polling, Gemini, Google), so the server needs no open ports, domain or HTTPS certificate. Oracle Cloud's "Always Free" tier is enough.
+
+## 1. Create the VM
+
+1. Sign up at <https://www.oracle.com/cloud/free/> (a card is needed for verification; Always Free resources are not charged).
+2. Console → **Compute → Instances → Create instance**.
+   - Image: **Canonical Ubuntu 24.04**.
+   - Shape: **Ampere VM.Standard.A1.Flex**, 1 OCPU and 6 GB RAM (inside the free allowance). If Ampere is "out of capacity" in your region, try again later or use **VM.Standard.E2.1.Micro** (1 GB RAM, also free; slower Docker builds).
+   - Networking: keep the defaults (public IP).
+   - SSH keys: **Generate a key pair** and download the private key, or paste your own public key.
+3. Create, wait until it is **Running**, and copy the **Public IP address**.
+
+> Oracle may reclaim Always Free instances it considers idle. Friday is light, so if that happens, upgrading the account to Pay-As-You-Go (free-tier resources stay free) avoids it. Check Oracle's current policy.
+
+## 2. Copy your settings and connect
+
+From your laptop, in the Friday folder:
+
+```bash
+chmod 600 ~/Downloads/ssh-key-*.key                    # the key you downloaded
+ssh -i ~/Downloads/ssh-key-*.key ubuntu@<PUBLIC_IP> 'mkdir -p ~/friday'
+scp -i ~/Downloads/ssh-key-*.key .env ubuntu@<PUBLIC_IP>:~/friday/.env
+ssh -i ~/Downloads/ssh-key-*.key ubuntu@<PUBLIC_IP>
+```
+
+## 3. Install and start (on the server)
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/kelepin13/friday/main/deploy/oracle-setup.sh
+less oracle-setup.sh          # read it first: it installs Docker from Ubuntu's repositories
+bash oracle-setup.sh
+```
+
+The script:
+- installs Docker and Git from Ubuntu's own repositories,
+- clones (or updates) this repository into `~/friday` without touching your `.env`,
+- builds and starts Friday and its Postgres with `restart: unless-stopped`, so they come back after a reboot,
+- adds a daily database backup at 03:30 to `~/friday-backups` (kept for 14 days).
+
+Check it is running:
+
+```bash
+cd ~/friday && sudo docker compose logs -f friday      # wait for "Telegram bot @… is listening"
+```
+
+**Stop the copy on your laptop** (`docker compose down` there): two copies polling the same bot token conflict.
+
+## 4. Google login on a server
+
+Send `/google` to Friday and open the link on your laptop or phone. The last page (`http://127.0.0.1:8085/…`) won't load, because that address points to your own device, not the server. Copy the whole address from the address bar and send it to Friday in Telegram; it completes the login.
+
+## 5. Job Hunt app on the same server (optional)
+
+If you also run the Job Hunt backend on this VM on port 3000, set in `~/friday/.env`:
+
+```
+JOBHUNT_API_URL=http://host.docker.internal:3000/api
+JOBHUNT_EMAIL=<your Job Hunt account>
+JOBHUNT_PASSWORD=<its password>
+```
+
+then `sudo docker compose up -d`.
+
+## Everyday
+
+```bash
+cd ~/friday
+sudo docker compose logs --tail 100 friday     # recent logs
+bash deploy/oracle-setup.sh                    # update to the latest version from GitHub
+ls ~/friday-backups                            # database backups
+```
+
+Restore a backup: `gunzip -c ~/friday-backups/friday-YYYY-MM-DD.sql.gz | sudo docker compose exec -T db psql -U friday -d friday`.
+
+### Move your memories from the laptop (optional)
+
+On the laptop: `docker compose exec -T db pg_dump -U friday -d friday --clean | gzip > friday.sql.gz`, then `scp` the file to the server and restore it as above.
