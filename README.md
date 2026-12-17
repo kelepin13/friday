@@ -2,12 +2,15 @@
 
 [![CI](https://github.com/kelepin13/friday/actions/workflows/ci.yml/badge.svg)](https://github.com/kelepin13/friday/actions/workflows/ci.yml) ![TypeScript](https://img.shields.io/badge/TypeScript-NestJS-3178c6) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-A personal AI assistant you talk to on Telegram. Friday has a persona and name you can change from chat, and it remembers facts about you between conversations. It understands voice notes and answers them with its own voice. It sets reminders and sends them on time, keeps notes, tracks your job applications (and spots rejections and interview invites in your Gmail), adds events to your Google Calendar, converts time zones and searches the web. Every morning it sends a briefing with the weather, your calendar, unread email, job emails, today's reminders and follow-ups, and every Sunday a job-hunt report. Anything that deletes, cancels or creates an event waits for your "yes" before it runs.
+A personal AI assistant you talk to in its own mobile app (the [Job Hunt app](https://github.com/kelepin13/jobhunt), with push notifications) or on Telegram. Friday has a persona and name you can change from chat, and it remembers facts about you between conversations. It understands voice notes and answers them with its own voice. It sets reminders and sends them on time, keeps notes, tracks your job applications (and spots rejections and interview invites in your Gmail), adds events to your Google Calendar, converts time zones and searches the web. Every morning it sends a briefing with the weather, your calendar, unread email, job emails, today's reminders and follow-ups, and every Sunday a job-hunt report. Anything that deletes, cancels or creates an event waits for your "yes" before it runs.
 
 It runs on your own machine (an old laptop is enough) or a free Oracle Cloud VM, on free tiers: Gemini's free API quota for the model, Telegram for the chat, and Postgres in Docker for memory.
 
 ```mermaid
 flowchart LR
+  APP[Mobile app<br/>chat, Today, inbox] -- HTTPS /friday --> API[App API<br/>Job Hunt login token]
+  API --> AG
+  NT[Notifier] -- FCM push --> APP
   TG[Telegram] -- long polling --> CH[Telegram channel<br/>allow list, commands, voice]
   CH --> AG[Agent loop<br/>persona + history + tools]
   AG <--> LLM[Gemini<br/>function calling]
@@ -137,6 +140,16 @@ docker compose logs -f friday        # watch what it is doing
 git pull; docker compose up -d --build   # update
 docker compose down                  # stop (memory is kept in the friday-db volume)
 ```
+
+## Mobile app and push notifications
+
+The Job Hunt app ([kelepin13/jobhunt](https://github.com/kelepin13/jobhunt), Flutter) is Friday's home on your phone: a **Today** tab (weather, schedule, inbox, reminders, follow-ups, and replies from companies with a one-tap "mark as rejected/interview" button), a **Friday** chat tab with voice messages, and a notification inbox. The morning briefing, reminders, the weekly report and new job emails arrive as push notifications.
+
+- The app signs in to the Job Hunt API; Friday accepts the same login token (`APP_JWT_SECRET` = the Job Hunt `JWT_SECRET`), and only for `APP_OWNER_EMAIL`.
+- Friday's app API runs on `APP_PORT` (8080) under `/friday`; on a server, Caddy puts both behind one HTTPS address. See [docs/deploy-oracle.md](docs/deploy-oracle.md).
+- Push uses Firebase Cloud Messaging (free). Without `FIREBASE_SERVICE_ACCOUNT`, notifications still collect in the app's inbox. Setup: [docs/push-notifications.md](docs/push-notifications.md).
+- Telegram becomes optional: leave `TELEGRAM_BOT_TOKEN` empty to use only the app. With both on, the briefing and weekly report go to both, and each reminder goes back to where you set it.
+- Friday checks Gmail every 30 minutes and pushes each new rejection, interview invite, assessment or offer once.
 
 ## Configuration
 

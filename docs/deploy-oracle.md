@@ -1,6 +1,6 @@
 # Run Friday 24/7 on Oracle Cloud (free)
 
-Friday only makes **outgoing** connections (Telegram long polling, Gemini, Google), so the server needs no open ports, domain or HTTPS certificate. Oracle Cloud's "Always Free" tier is enough.
+With Telegram only, Friday makes **outgoing** connections (Telegram long polling, Gemini, Google), so the server needs no open ports, domain or HTTPS certificate (steps 1–4). For the mobile app, step 5 adds a free domain and HTTPS. Oracle Cloud's "Always Free" tier is enough for both.
 
 ## 1. Create the VM
 
@@ -51,17 +51,31 @@ cd ~/friday && sudo docker compose logs -f friday      # wait for "Telegram bot 
 
 Send `/google` to Friday and open the link on your laptop or phone. The last page (`http://127.0.0.1:8085/…`) won't load, because that address points to your own device, not the server. Copy the whole address from the address bar and send it to Friday in Telegram; it completes the login.
 
-## 5. Job Hunt app on the same server (optional)
+## 5. Your own app over HTTPS (Friday + Job Hunt, replaces Telegram)
 
-If you also run the Job Hunt backend on this VM on port 3000, set in `~/friday/.env`:
+To use Friday from the mobile app on your phone anywhere, the server needs a name and HTTPS. This runs the whole stack: Friday, the Job Hunt API, one Postgres and Caddy (which gets a free Let's Encrypt certificate by itself).
 
-```
-JOBHUNT_API_URL=http://host.docker.internal:3000/api
-JOBHUNT_EMAIL=<your Job Hunt account>
-JOBHUNT_PASSWORD=<its password>
-```
+1. **A free name:** sign in at <https://www.duckdns.org>, create a subdomain (e.g. `kelvin-friday`) and set its IP to the VM's public IP.
+2. **Open ports 80 and 443 in Oracle:** Console → your instance → **Subnet → Default Security List → Add Ingress Rules**: source `0.0.0.0/0`, TCP, destination ports `80,443`. (The script opens them in the VM's own firewall too.)
+3. **Put the Job Hunt code on GitHub** as `kelepin13/jobhunt` (private is fine: then clone it on the server yourself into `~/jobhunt` before step 4).
+4. **On the server:**
 
-then `sudo docker compose up -d`.
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/kelepin13/friday/main/deploy/stack-setup.sh
+   less stack-setup.sh
+   bash stack-setup.sh          # first run creates ~/friday/deploy/stack/.env with fresh secrets
+   nano ~/friday/deploy/stack/.env   # DOMAIN=kelvin-friday.duckdns.org, OWNER_EMAIL=<your email>
+   bash stack-setup.sh          # builds and starts everything
+   ```
+
+   It stops the Telegram-only setup from step 3 if it is running. Your old memories are in that setup's database; move them with the backup/restore commands below (`-d friday`).
+5. **In `~/friday/.env`** set `JOBHUNT_EMAIL` and `JOBHUNT_PASSWORD` to the account you will create in the app (Friday logs in with it to read and update your applications), and `FIREBASE_SERVICE_ACCOUNT` for push ([push-notifications.md](push-notifications.md)). Then `cd ~/friday/deploy/stack && sudo docker compose up -d`.
+6. **The app:** on your laptop, `cd jobhunt/mobile && flutter run --dart-define=SERVER_URL=https://kelvin-friday.duckdns.org` (or `flutter build apk --release --dart-define=...` and install the APK). Register with `OWNER_EMAIL`; nobody else can sign up.
+7. **Turn Telegram off (optional):** empty `TELEGRAM_BOT_TOKEN=` in `~/friday/.env` and `sudo docker compose up -d` in `deploy/stack`.
+
+Check: `https://<your name>.duckdns.org` says "Friday is running.", and `cd ~/friday/deploy/stack && sudo docker compose logs -f friday` shows "App API on port 8080".
+
+Only `/friday/*` and `/api/*` are public; both need your login. The API docs page and the databases are not reachable from outside.
 
 ## Everyday
 
@@ -71,6 +85,8 @@ sudo docker compose logs --tail 100 friday     # recent logs
 bash deploy/oracle-setup.sh                    # update to the latest version from GitHub
 ls ~/friday-backups                            # database backups
 ```
+
+With the full stack (step 5), run the commands in `~/friday/deploy/stack` instead and update with `bash ~/friday/deploy/stack-setup.sh`. Backups are `friday-*.sql.gz` and `jobhunt-*.sql.gz`.
 
 Restore a backup: `gunzip -c ~/friday-backups/friday-YYYY-MM-DD.sql.gz | sudo docker compose exec -T db psql -U friday -d friday`.
 

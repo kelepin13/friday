@@ -1,0 +1,25 @@
+# Caddy gets and renews the HTTPS certificate for this name by itself.
+{$DOMAIN} {
+	encode gzip
+
+	handle /friday/* {
+		reverse_proxy friday:8080
+	}
+	handle /api/* {
+		reverse_proxy jobhunt:3000
+	}
+	# Nothing else is public (no API docs, no admin pages).
+	handle {
+		respond "Friday is running." 200
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}
