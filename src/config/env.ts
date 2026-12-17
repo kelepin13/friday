@@ -18,7 +18,8 @@ const required = (hint: string) =>
 
 export const envSchema = z
   .object({
-  TELEGRAM_BOT_TOKEN: required('get one from @BotFather on Telegram'),
+  /** Empty = Telegram off (the mobile app is the only channel; needs APP_JWT_SECRET). */
+  TELEGRAM_BOT_TOKEN: z.string().trim().default(''),
   TELEGRAM_ALLOWED_USER_IDS: csvOfIds,
   GEMINI_API_KEY: required('get one at https://aistudio.google.com/apikey'),
   GEMINI_MODEL: z.string().min(1).default('gemini-flash-latest'),
@@ -75,7 +76,23 @@ export const envSchema = z
   JOBHUNT_API_URL: z.string().trim().default(''),
   JOBHUNT_EMAIL: z.string().trim().default(''),
   JOBHUNT_PASSWORD: z.string().default(''),
+
+  // Mobile app channel (optional)
+  /** The Job Hunt backend's JWT_SECRET: the app signs in there and Friday trusts the same token. Empty = app channel off. */
+  APP_JWT_SECRET: z.string().trim().default(''),
+  /** The only account allowed to use Friday from the app. Default: JOBHUNT_EMAIL. */
+  APP_OWNER_EMAIL: z.string().trim().default(''),
+  APP_PORT: z.coerce.number().int().min(1024).max(65535).default(8080),
+  /** Firebase service account JSON (or base64 of it) for push notifications. Empty = no push. */
+  FIREBASE_SERVICE_ACCOUNT: z.string().trim().default(''),
 }).superRefine((env, ctx) => {
+  if (!env.TELEGRAM_BOT_TOKEN && !env.APP_JWT_SECRET) {
+    ctx.addIssue({ code: 'custom', path: ['TELEGRAM_BOT_TOKEN'], message: 'is missing (get one from @BotFather on Telegram, or set APP_JWT_SECRET to use the mobile app instead)' });
+  }
+  if (env.APP_JWT_SECRET) {
+    if (env.APP_JWT_SECRET.length < 16) ctx.addIssue({ code: 'custom', path: ['APP_JWT_SECRET'], message: 'must be the Job Hunt backend\'s JWT_SECRET (at least 16 characters)' });
+    if (!env.APP_OWNER_EMAIL && !env.JOBHUNT_EMAIL) ctx.addIssue({ code: 'custom', path: ['APP_OWNER_EMAIL'], message: 'is needed when APP_JWT_SECRET is set (your Job Hunt login email)' });
+  }
   const google = Boolean(env.GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_SECRET);
   if (google && !(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)) {
     ctx.addIssue({ code: 'custom', path: ['GOOGLE_CLIENT_SECRET'], message: 'GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set' });

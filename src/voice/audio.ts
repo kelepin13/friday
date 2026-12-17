@@ -25,3 +25,26 @@ export function toOggOpus(audio: Buffer, mimeType: string, ffmpegPath = 'ffmpeg'
     proc.stdin.end(audio);
   });
 }
+
+/** Wraps Gemini's headerless 16-bit PCM ("audio/L16;rate=24000") in a WAV header, so phones can play it directly. */
+export function toWav(audio: Buffer, mimeType: string): Buffer {
+  if (audio.subarray(0, 4).toString('ascii') === 'RIFF') return audio;
+  const rate = Number(/rate=(\d+)/i.exec(mimeType)?.[1] ?? 24000);
+  const channels = 1;
+  const bits = 16;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + audio.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE((rate * channels * bits) / 8, 28);
+  header.writeUInt16LE((channels * bits) / 8, 32);
+  header.writeUInt16LE(bits, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(audio.length, 40);
+  return Buffer.concat([header, audio]);
+}

@@ -18,8 +18,12 @@ describe('validateEnv', () => {
   });
   it('lists every problem at once', () => {
     expect(() => validateEnv({ TELEGRAM_ALLOWED_USER_IDS: 'abc' })).toThrow(
-      /TELEGRAM_BOT_TOKEN is missing[\s\S]*TELEGRAM_ALLOWED_USER_IDS[\s\S]*GEMINI_API_KEY[\s\S]*DATABASE_URL/,
+      /TELEGRAM_ALLOWED_USER_IDS[\s\S]*GEMINI_API_KEY[\s\S]*DATABASE_URL/,
     );
+    // Telegram or the app: at least one channel is needed.
+    expect(() => validateEnv({ GEMINI_API_KEY: 'k', DATABASE_URL: 'postgresql://x' })).toThrow(/TELEGRAM_BOT_TOKEN is missing/);
+    expect(validateEnv({ GEMINI_API_KEY: 'k', DATABASE_URL: 'postgresql://x', APP_JWT_SECRET: 'a-long-jobhunt-secret', JOBHUNT_EMAIL: 'a@b.c' }).TELEGRAM_BOT_TOKEN).toBe('');
+    expect(() => validateEnv({ GEMINI_API_KEY: 'k', DATABASE_URL: 'postgresql://x', APP_JWT_SECRET: 'a-long-jobhunt-secret' })).toThrow(/APP_OWNER_EMAIL/);
   });
 
   it('has voice and briefing defaults', () => {

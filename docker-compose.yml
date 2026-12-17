@@ -24,6 +24,8 @@ services:
     ports:
       # Google login callback. Bound to this machine only, never to the network.
       - "127.0.0.1:${OAUTH_PORT:-8085}:${OAUTH_PORT:-8085}"
+      # Mobile app API. This machine only by default; set APP_BIND=0.0.0.0 to test from a phone on your Wi-Fi.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:${APP_PORT:-8080}"
     # Lets JOBHUNT_API_URL=http://host.docker.internal:3000/api reach a Job Hunt API on this machine (also on Linux).
     extra_hosts:
       - "host.docker.internal:host-gateway"

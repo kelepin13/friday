@@ -84,6 +84,11 @@ export interface Messages {
   weeklyStaleHeader: string;
   weeklyUnavailable: string;
 
+  // Mobile app notifications
+  appTitle: Record<'briefing' | 'reminder' | 'weekly' | 'job_email' | 'system', string>;
+  jobEmailPushTitle: (who: string, kind: string) => string;
+  jobEmailPushBody: (subject: string, suggested: string | null) => string;
+
   // Briefing, weather, calendar
   briefingInstruction: string;
   goodMorning: (title: string, date: string) => string;
@@ -231,6 +236,9 @@ const en: Messages = {
   weeklyDueHeader: 'Follow-ups due this coming week:',
   weeklyStaleHeader: 'No news for 3+ weeks:',
   weeklyUnavailable: "I couldn't read the job tracker just now.",
+  appTitle: { briefing: 'Good morning', reminder: 'Reminder', weekly: 'Weekly job-hunt report', job_email: 'Job email', system: 'Friday' },
+  jobEmailPushTitle: (who, kind) => `${who}: ${kind}`,
+  jobEmailPushBody: (subject, suggested) => (suggested ? `${subject}\nTap to mark it as ${suggested}.` : subject),
 
   briefingInstruction:
     'Write my morning briefing from the JSON data below. Say good morning, give the weather (conditions, temperature, chance ' +
@@ -393,6 +401,9 @@ const id: Messages = {
   weeklyDueHeader: 'Tindak lanjut minggu depan:',
   weeklyStaleHeader: 'Tanpa kabar 3 minggu lebih:',
   weeklyUnavailable: 'Saya belum bisa membaca daftar lamaran sekarang.',
+  appTitle: { briefing: 'Selamat pagi', reminder: 'Pengingat', weekly: 'Laporan mingguan lamaran', job_email: 'Email lamaran', system: 'Friday' },
+  jobEmailPushTitle: (who, kind) => `${who}: ${kind}`,
+  jobEmailPushBody: (subject, suggested) => (suggested ? `${subject}\nKetuk untuk menandai sebagai ${suggested}.` : subject),
 
   briefingInstruction:
     'Tulis ringkasan pagi untuk saya dari data JSON di bawah. Sapa dengan selamat pagi, sebut cuaca (kondisi, suhu, peluang ' +
