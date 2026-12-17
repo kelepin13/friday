@@ -129,7 +129,7 @@ describe('BriefingService extras: Gmail, reminders, job follow-ups', () => {
     const data = await (await build()).gather('111');
     expect(data.emails).toEqual({ unread: 3, latest: [{ from: 'HENNGE Recruiting', subject: 'Interview' }, { from: 'bank@example.com', subject: 'Statement' }] });
     expect(data.reminders_today).toEqual([{ time: '12:00', text: 'Pay electricity' }]);
-    expect(data.job_follow_ups).toEqual([{ company: 'HENNGE', role: 'GIP', next_action: 'Send thank-you email', due: '2026-11-04' }]);
+    expect(data.job_follow_ups).toEqual([{ id: '1', company: 'HENNGE', role: 'GIP', next_action: 'Send thank-you email', due: '2026-11-04' }]);
   });
 
   it('writes them into the template when the model is down', async () => {

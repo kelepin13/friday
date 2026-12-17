@@ -25,7 +25,7 @@ export interface BriefingData {
   /** Present only when Gmail is connected and readable. */
   emails?: BriefingEmails;
   reminders_today?: Array<{ time: string; text: string }>;
-  job_follow_ups?: Array<{ company: string; role: string; next_action: string | null; due: string | null }>;
+  job_follow_ups?: Array<{ id: string; company: string; role: string; next_action: string | null; due: string | null }>;
   /** Job-related emails from the last day, matched to tracked applications. */
   job_emails?: Array<Pick<JobEmailFinding, 'kind' | 'subject' | 'suggested_status'> & { company: string | null; role: string | null; from: string }>;
 }
@@ -136,7 +136,7 @@ export class BriefingService {
       this.log(`Job tracker unavailable: ${err.message}`);
       return [];
     });
-    return jobs.map((j) => ({ company: j.company, role: j.role, next_action: j.nextAction, due: j.nextActionOn }));
+    return jobs.map((j) => ({ id: String(j.id), company: j.company, role: j.role, next_action: j.nextAction, due: j.nextActionOn }));
   }
 
   private async calendarToday(): Promise<Pick<BriefingData, 'events' | 'calendar' | 'calendarError'>> {
