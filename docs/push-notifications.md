@@ -5,11 +5,11 @@ Friday sends push notifications through Firebase Cloud Messaging (FCM). It is fr
 ## 1. Create the Firebase project
 
 1. Open <https://console.firebase.google.com> → **Add project** (e.g. `friday-app`). Google Analytics is not needed.
-2. **Add app → Android**. Package name: `com.kelvinharianto.jobhunt` (what `setup.sh` creates). Skip the other steps.
+2. **Add app → Android**. Package name: `com.kelvinharianto.friday_app` (what `setup.sh` creates). Skip the other steps.
 
 ## 2. Connect the Flutter app
 
-On your laptop, in `jobhunt/mobile`, after `bash setup.sh`:
+On your laptop, in `friday-app/mobile`, after `bash setup.sh`:
 
 ```bash
 dart pub global activate flutterfire_cli

@@ -1,7 +1,7 @@
 # The whole personal stack on one server, behind HTTPS:
 #   https://$DOMAIN/friday/*  → Friday (chat, today, notifications for the mobile app)
 #   https://$DOMAIN/api/*     → Job Hunt API
-# Expects the two repositories side by side:  ~/friday  and  ~/jobhunt
+# Expects the two repositories side by side:  ~/friday  and  ~/friday-app
 # Settings: deploy/stack/.env (see .env.example here) plus Friday's own ~/friday/.env.
 # Start:  cd ~/friday/deploy/stack && sudo docker compose up -d --build
 services:
@@ -34,7 +34,7 @@ services:
     restart: unless-stopped
 
   jobhunt:
-    build: ${JOBHUNT_DIR:-../../../jobhunt}/backend
+    build: ${APP_DIR:-../../../friday-app}/backend
     environment:
       NODE_ENV: production
       DB_TYPE: postgres

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Installs or updates the full stack on an Ubuntu server (e.g. Oracle Cloud Always Free):
-# Friday + Job Hunt API + Postgres + Caddy (automatic HTTPS). See docs/deploy-oracle.md.
+# Friday + the friday-app backend (Job Hunt API) + Postgres + Caddy (automatic HTTPS). See docs/deploy-oracle.md.
 # Safe to run again: it pulls the latest code and restarts; it never overwrites .env files.
 set -euo pipefail
 
 FRIDAY_REPO="${FRIDAY_REPO:-https://github.com/kelepin13/friday.git}"
-JOBHUNT_REPO="${JOBHUNT_REPO:-https://github.com/kelepin13/jobhunt.git}"
+APP_REPO="${APP_REPO:-https://github.com/kelepin13/friday-app.git}"
 FRIDAY_DIR="$HOME/friday"
-JOBHUNT_DIR="$HOME/jobhunt"
+APP_DIR="$HOME/friday-app"
 STACK="$FRIDAY_DIR/deploy/stack"
 BACKUPS="$HOME/friday-backups"
 
@@ -29,7 +29,7 @@ fetch() { # repo dir
 }
 echo "==> Getting the code"
 fetch "$FRIDAY_REPO" "$FRIDAY_DIR"
-fetch "$JOBHUNT_REPO" "$JOBHUNT_DIR"
+fetch "$APP_REPO" "$APP_DIR"
 
 if [ ! -f "$FRIDAY_DIR/.env" ]; then
   cp "$FRIDAY_DIR/.env.example" "$FRIDAY_DIR/.env"

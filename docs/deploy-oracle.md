@@ -57,7 +57,7 @@ To use Friday from the mobile app on your phone anywhere, the server needs a nam
 
 1. **A free name:** sign in at <https://www.duckdns.org>, create a subdomain (e.g. `kelvin-friday`) and set its IP to the VM's public IP.
 2. **Open ports 80 and 443 in Oracle:** Console → your instance → **Subnet → Default Security List → Add Ingress Rules**: source `0.0.0.0/0`, TCP, destination ports `80,443`. (The script opens them in the VM's own firewall too.)
-3. **Put the Job Hunt code on GitHub** as `kelepin13/jobhunt` (private is fine: then clone it on the server yourself into `~/jobhunt` before step 4).
+3. **Put the app code on GitHub** as `kelepin13/friday-app` (private is fine: then clone it on the server yourself into `~/friday-app` before step 4).
 4. **On the server:**
 
    ```bash
@@ -70,7 +70,7 @@ To use Friday from the mobile app on your phone anywhere, the server needs a nam
 
    It stops the Telegram-only setup from step 3 if it is running. Your old memories are in that setup's database; move them with the backup/restore commands below (`-d friday`).
 5. **In `~/friday/.env`** set `JOBHUNT_EMAIL` and `JOBHUNT_PASSWORD` to the account you will create in the app (Friday logs in with it to read and update your applications), and `FIREBASE_SERVICE_ACCOUNT` for push ([push-notifications.md](push-notifications.md)). Then `cd ~/friday/deploy/stack && sudo docker compose up -d`.
-6. **The app:** on your laptop, `cd jobhunt/mobile && flutter run --dart-define=SERVER_URL=https://kelvin-friday.duckdns.org` (or `flutter build apk --release --dart-define=...` and install the APK). Register with `OWNER_EMAIL`; nobody else can sign up.
+6. **The app:** on your laptop, `cd friday-app/mobile && flutter run --dart-define=SERVER_URL=https://kelvin-friday.duckdns.org` (or `flutter build apk --release --dart-define=...` and install the APK). Register with `OWNER_EMAIL`; nobody else can sign up.
 7. **Turn Telegram off (optional):** empty `TELEGRAM_BOT_TOKEN=` in `~/friday/.env` and `sudo docker compose up -d` in `deploy/stack`.
 
 Check: `https://<your name>.duckdns.org` says "Friday is running.", and `cd ~/friday/deploy/stack && sudo docker compose logs -f friday` shows "App API on port 8080".
