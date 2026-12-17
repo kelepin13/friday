@@ -155,6 +155,7 @@ class Lifecycle implements OnApplicationBootstrap, BeforeApplicationShutdown {
         return new GeminiProvider(config.get('GEMINI_API_KEY'), {
           models: [config.get('GEMINI_MODEL'), config.get('GEMINI_FALLBACK_MODEL')].filter(Boolean),
           cooldownMs: config.get('GEMINI_COOLDOWN_MINUTES') * 60_000,
+          thinkingLevel: config.get('GEMINI_THINKING') === 'default' ? undefined : config.get('GEMINI_THINKING'),
           log: (m) => logger.warn(m),
         });
       },

@@ -24,6 +24,8 @@ export const envSchema = z
   GEMINI_MODEL: z.string().min(1).default('gemini-flash-latest'),
   /** Used when the main model is overloaded (503) or out of free quota (429). Empty = no fallback. */
   GEMINI_FALLBACK_MODEL: z.string().trim().default('gemini-flash-lite-latest'),
+  /** How much Gemini thinks before answering: low (fastest, fine for a chat assistant), medium, high, or default (the model's own). */
+  GEMINI_THINKING: z.enum(['low', 'medium', 'high', 'default']).default('low'),
   /** After the main model fails, use the model that last answered for this many minutes before trying the main one again. */
   GEMINI_COOLDOWN_MINUTES: z.coerce.number().min(1).max(24 * 60).default(15),
   /** Language Friday speaks: en (English) or id (Indonesian). */

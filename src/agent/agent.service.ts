@@ -224,6 +224,13 @@ export class AgentService {
       });
 
       const results: Part[] = [];
+      // Independent lookups (weather + calendar + email…) run at the same time, unless one needs a "yes" first.
+      const needsConfirmation = response.toolCalls.some((c) => this.tools.get(c.name)?.requiresConfirmation);
+      if (!needsConfirmation && response.toolCalls.length > 1) {
+        results.push(...(await Promise.all(response.toolCalls.map((call) => this.runCall(chatId, call, turn)))));
+        turns.push({ role: 'user', parts: results });
+        continue;
+      }
       for (const call of response.toolCalls) {
         const tool = this.tools.get(call.name);
         if (!tool) {
@@ -249,6 +256,19 @@ export class AgentService {
       turns.push({ role: 'user', parts: results });
     }
     return this.messages.tooManySteps;
+  }
+
+  /** Validates and runs one tool call; errors go back to the model as the tool's result. */
+  private async runCall(chatId: string, call: { id?: string; name: string; args: Record<string, unknown> }, turn: TurnFlags): Promise<Part> {
+    const tool = this.tools.get(call.name);
+    if (!tool) return { type: 'tool_result', id: call.id, name: call.name, result: { error: `Unknown tool ${call.name}` } };
+    const args = tool.args.safeParse(call.args);
+    if (!args.success) return { type: 'tool_result', id: call.id, name: call.name, result: { error: `Invalid arguments: ${args.error.message}` } };
+    try {
+      return { type: 'tool_result', id: call.id, name: call.name, result: await tool.run(args.data, this.context(chatId, turn)) };
+    } catch (err) {
+      return { type: 'tool_result', id: call.id, name: call.name, result: { error: (err as Error).message } };
+    }
   }
 
   private context(chatId: string, turn?: TurnFlags): ToolContext {

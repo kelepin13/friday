@@ -48,6 +48,8 @@ export interface GoogleAccountOptions {
 export class GoogleAccount {
   private readonly pending = new Map<string, { verifier: string; expires: number }>();
   private access: { token: string; expires: number } | null = null;
+  /** One refresh at a time: parallel Gmail/Calendar calls wait for the same request. */
+  private refreshing: Promise<string> | null = null;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => number;
 
@@ -135,6 +137,13 @@ export class GoogleAccount {
 
   async accessToken(): Promise<string> {
     if (this.access && this.access.expires > this.now() + 60_000) return this.access.token;
+    this.refreshing ??= this.refreshAccessToken().finally(() => {
+      this.refreshing = null;
+    });
+    return this.refreshing;
+  }
+
+  private async refreshAccessToken(): Promise<string> {
     const sealed = await this.store.getSetting(TOKEN_SETTING);
     if (!sealed) throw new GoogleAuthError('not_connected');
     try {

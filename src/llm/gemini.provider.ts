@@ -1,4 +1,4 @@
-import { Content, GoogleGenAI, Part as GeminiPart } from '@google/genai';
+import { Content, GoogleGenAI, Part as GeminiPart, ThinkingLevel } from '@google/genai';
 import { LlmError, LlmProvider, LlmRequest, LlmResponse, Part, Turn, WebSource } from './llm.types';
 
 function toGeminiPart(part: Part): GeminiPart {
@@ -34,6 +34,11 @@ export interface GeminiOptions {
   /** Pause before retrying when no other model is left to try. */
   retryDelayMs?: number;
   now?: () => number;
+  /**
+   * How much the model "thinks" before answering (Gemini 3 thinking levels). Lower is faster.
+   * Undefined = the model's default. Models that reject a level are retried without it.
+   */
+  thinkingLevel?: 'low' | 'medium' | 'high';
 }
 
 /**
@@ -47,6 +52,8 @@ export class GeminiProvider implements LlmProvider {
   private readonly now: () => number;
   private readonly cooldownUntil = new Map<string, number>();
   private lastWorking: string | null = null;
+  /** Models that rejected the thinking level (e.g. older 2.5 models): called without it. */
+  private readonly noThinkingLevel = new Set<string>();
 
   constructor(
     apiKey: string,
@@ -103,19 +110,32 @@ export class GeminiProvider implements LlmProvider {
   }
 
   private async call(model: string, { system, turns, tools, webSearch }: LlmRequest): Promise<LlmResponse> {
-    const response = await this.ai.models.generateContent({
-      model,
-      contents: toGeminiContents(turns),
-      config: {
-        systemInstruction: system,
-        temperature: webSearch ? 0.2 : 0.6,
-        tools: webSearch
-          ? [{ googleSearch: {} }]
-          : tools.length
-            ? [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.parameters })) }]
-            : undefined,
-      },
-    });
+    const level = this.options.thinkingLevel && !this.noThinkingLevel.has(model) ? this.options.thinkingLevel : undefined;
+    const request = (withLevel: boolean) =>
+      this.ai.models.generateContent({
+        model,
+        contents: toGeminiContents(turns),
+        config: {
+          systemInstruction: system,
+          temperature: webSearch ? 0.2 : 0.6,
+          ...(withLevel && level ? { thinkingConfig: { thinkingLevel: level.toUpperCase() as ThinkingLevel } } : {}),
+          tools: webSearch
+            ? [{ googleSearch: {} }]
+            : tools.length
+              ? [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.parameters })) }]
+              : undefined,
+        },
+      });
+    let response;
+    try {
+      response = await request(true);
+    } catch (err) {
+      // A model that doesn't support this thinking level answers 400: remember that and ask again without it.
+      if (!level || statusOf(err) !== 400 || !/think/i.test(messageOf(err))) throw err;
+      this.noThinkingLevel.add(model);
+      this.log(`${model} does not accept thinking level "${level}"; using its default`);
+      response = await request(false);
+    }
     const toolCalls = (response.functionCalls ?? [])
       .filter((c) => c.name)
       .map((c) => ({ id: c.id, name: c.name as string, args: c.args ?? {} }));

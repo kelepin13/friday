@@ -149,6 +149,7 @@ All settings are in `.env` (see `.env.example`). The app refuses to start with a
 | `GEMINI_API_KEY` | required | Free key from Google AI Studio |
 | `GEMINI_MODEL` | `gemini-flash-latest` | An alias that follows Google's current Flash model. Pin a specific model ID if you prefer |
 | `GEMINI_FALLBACK_MODEL` | `gemini-flash-lite-latest` | Used when the main model is overloaded (503) or out of quota (429). Empty = none |
+| `GEMINI_THINKING` | `low` | How much Gemini thinks before answering. `low` is fastest; `medium`/`high` for harder questions; `default` = the model's own setting |
 | `GEMINI_COOLDOWN_MINUTES` | `15` | After the main model fails, the model that last answered is used directly for this long, then the main model is tried again |
 | `LANGUAGE` | `en` | `en`: Friday always speaks English. `id`: Indonesian (and replies in the user's language) |
 | `ASSISTANT_NAME` / `USER_TITLE` | `Friday` / `Boss` | Starting values. `/name` and `/callme` override them |
